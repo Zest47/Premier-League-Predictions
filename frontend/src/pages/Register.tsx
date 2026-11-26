@@ -1,13 +1,15 @@
 
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { UserPlus } from 'lucide-react'
+import { useAuth } from '../context/useAuth'
 
 import { register } from '../services/auth'
 
 export default function Register() {
   const navigate = useNavigate()
 
+  const { user } = useAuth()
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -55,6 +57,10 @@ export default function Register() {
 
   const inputClass =
     'w-full rounded-xl border border-white/10 bg-[#121a24] px-4 py-3 text-white outline-none focus:border-lime-400'
+
+    if (user) {
+      return <Navigate to="/" replace />
+    }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0c1118] px-4 py-10">

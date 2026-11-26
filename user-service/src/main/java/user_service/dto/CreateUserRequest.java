@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import user_service.validation.PasswordValidator;
+
 public class CreateUserRequest {
 
     @NotBlank
@@ -15,7 +17,10 @@ public class CreateUserRequest {
     private String email;
 
     @NotBlank
-    @Size(min = 8, max = 100)
+    @Size(
+            min = PasswordValidator.MIN_LENGTH,
+            max = PasswordValidator.MAX_BYTES
+    )
     private String password;
 
     public String getUsername() {

@@ -2,8 +2,12 @@ package user_service.service;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import user_service.entity.User;
+import user_service.exception.InvalidCredentialsException;
 import user_service.repository.UserRepository;
+import user_service.validation.PasswordValidator;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -14,13 +18,16 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     public UserService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
-
+            PasswordEncoder passwordEncoder,
+            RefreshTokenService refreshTokenService
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenService = refreshTokenService;
     }
 
     /**
@@ -29,7 +36,10 @@ public class UserService {
     public User registerUser(
             String username,
             String email,
-            String password) {
+            String password
+    ) {
+
+        PasswordValidator.validate(password);
 
         if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new IllegalArgumentException("Username already exists");
@@ -44,7 +54,6 @@ public class UserService {
         user.setUsername(username);
         user.setEmail(email);
 
-        // Le mot de passe n'est jamais enregistré en clair.
         String passwordHash = passwordEncoder.encode(password);
         user.setPasswordHash(passwordHash);
 
@@ -52,6 +61,57 @@ public class UserService {
         user.setCreatedAt(OffsetDateTime.now());
 
         return userRepository.save(user);
+    }
+
+    /**
+     * Modifie le mot de passe et révoque toutes les sessions.
+     */
+    @Transactional
+    public void changePassword(
+            String username,
+            String currentPassword,
+            String newPassword
+    ) {
+
+        PasswordValidator.validate(newPassword);
+
+        User user = userRepository
+                .findByUsernameIgnoreCaseForUpdate(username)
+                .orElseThrow(() ->
+                        new InvalidCredentialsException(
+                                "Invalid credentials"
+                        )
+                );
+
+        if (currentPassword == null
+                || PasswordValidator.exceedsMaximumLength(currentPassword)
+                || !passwordEncoder.matches(
+                        currentPassword,
+                        user.getPasswordHash()
+                )) {
+
+            throw new InvalidCredentialsException(
+                    "Current password is incorrect"
+            );
+        }
+
+        if (passwordEncoder.matches(
+                newPassword,
+                user.getPasswordHash()
+        )) {
+
+            throw new IllegalArgumentException(
+                    "New password must be different from current password"
+            );
+        }
+
+        user.setPasswordHash(
+                passwordEncoder.encode(newPassword)
+        );
+
+        userRepository.saveAndFlush(user);
+
+        refreshTokenService.revokeAllSessions(user.getId());
     }
 
     /**

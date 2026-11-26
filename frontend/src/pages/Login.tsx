@@ -1,13 +1,13 @@
 
 import { useState, type FormEvent } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { LockKeyhole, LogIn } from 'lucide-react'
 
 import { useAuth } from '../context/useAuth'
 
 export default function Login() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { login, user } = useAuth()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -31,6 +31,10 @@ export default function Login() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />
   }
 
   return (

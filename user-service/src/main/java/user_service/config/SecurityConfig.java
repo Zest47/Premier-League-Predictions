@@ -17,7 +17,9 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter
+    ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
 
@@ -40,19 +42,77 @@ public class SecurityConfig {
                 )
             )
 
+            .exceptionHandling(exceptions -> exceptions
+
+                .authenticationEntryPoint(
+                    (request, response, exception) -> {
+
+                        response.setStatus(401);
+                        response.setHeader(
+                            "Cache-Control", "no-store"
+                        );
+                        response.setContentType(
+                            "application/json;charset=UTF-8"
+                        );
+                        response.getWriter().write(
+                            "{\"error\":\"Unauthorized\"}"
+                        );
+                    }
+                )
+
+                .accessDeniedHandler(
+                    (request, response, exception) -> {
+
+                        response.setStatus(403);
+                        response.setHeader(
+                            "Cache-Control", "no-store"
+                        );
+                        response.setContentType(
+                            "application/json;charset=UTF-8"
+                        );
+                        response.getWriter().write(
+                            "{\"error\":\"Forbidden\"}"
+                        );
+                    }
+                )
+            )
+
             .authorizeHttpRequests(auth -> auth
 
                 // Inscription publique
-                .requestMatchers(HttpMethod.POST, "/api/users").permitAll()
+                .requestMatchers(
+                    HttpMethod.POST, "/api/users"
+                ).permitAll()
 
                 // Connexion publique
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(
+                    HttpMethod.POST, "/api/auth/login"
+                ).permitAll()
 
-                // Consultation des utilisateurs réservée aux administrateurs
-                .requestMatchers(HttpMethod.GET, "/api/users", "/api/users/**")
-                    .hasRole("ADMIN")
+                // Renouvellement de session
+                .requestMatchers(
+                    HttpMethod.POST, "/api/auth/refresh"
+                ).permitAll()
 
-                // Toutes les autres requêtes nécessitent un JWT
+                // Déconnexion
+                .requestMatchers(
+                    HttpMethod.POST, "/api/auth/logout"
+                ).permitAll()
+
+                // Changement de mot de passe
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/users/change-password"
+                ).authenticated()
+
+                // Consultation réservée aux administrateurs
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/users",
+                    "/api/users/**"
+                ).hasRole("ADMIN")
+
+                // Toutes les autres requêtes
                 .anyRequest().authenticated()
             )
 

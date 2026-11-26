@@ -1,5 +1,6 @@
 
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import {
   LayoutDashboard,
   CalendarDays,
@@ -24,10 +25,30 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
 
-  function handleLogout() {
-    logout()
-    navigate('/login')
+
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState<string | null>(null)
+
+  async function handleLogout() {
+    if (loggingOut) return
+
+    setLoggingOut(true)
+    setLogoutError(null)
+
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+    } catch (err) {
+      setLogoutError(
+        err instanceof Error
+          ? err.message
+          : 'Impossible de vous déconnecter.'
+      )
+    } finally {
+      setLoggingOut(false)
+    }
   }
+
 
   return (
     <div className="min-h-screen bg-[#0c1118] text-white md:flex">
@@ -74,14 +95,21 @@ export default function Layout() {
                   </p>
                 </div>
               </div>
-
               <button
+                type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-gray-400 hover:bg-white/5 hover:text-white"
+                disabled={loggingOut}
+                className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-50"
               >
                 <LogOut size={19} />
-                Déconnexion
+                {loggingOut ? 'Déconnexion...' : 'Déconnexion'}
               </button>
+
+              {logoutError && (
+                <p role="alert" className="text-sm text-red-400">
+                  {logoutError}
+                </p>
+              )}
             </div>
           ) : (
             <Link
@@ -112,7 +140,7 @@ export default function Layout() {
 
       <main className="min-w-0 flex-1 p-5 md:p-10">
         <div className="mx-auto max-w-6xl">
-          <Outlet />
+          <Outlet key={user?.userId ?? 'anonymous'} />
         </div>
       </main>
     </div>

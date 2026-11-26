@@ -1,9 +1,69 @@
 import type { Match, LeaderboardEntry } from '../types/api'
-import { getAccessToken } from './auth'
+import {
+  getAccessToken,
+  getCurrentUser,
+  refreshSession,
+} from './auth'
 import type { Prediction, PredictionResult } from '../types/api'
 import type { CreatePredictionRequest } from '../types/api'
 import type { UpdatePredictionRequest } from '../types/api'
 import type { UpdateMatchResultRequest } from '../types/api'
+
+
+async function authenticatedFetch(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const initialToken = getAccessToken()
+  const initialUser = getCurrentUser()
+
+  if (!initialToken || !initialUser) {
+    throw new Error('Vous devez être connecté.')
+  }
+
+  function send(token: string): Promise<Response> {
+    const headers = new Headers(options.headers)
+
+    headers.set('Authorization', `Bearer ${token}`)
+
+    return fetch(endpoint, {
+      ...options,
+      headers,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+  }
+
+  const response = await send(initialToken)
+
+  if (getCurrentUser() !== initialUser) {
+    throw new Error('Votre session a changé.')
+  }
+
+  if (response.status !== 401) return response
+
+  // Une autre requête a peut-être déjà renouvelé le JWT.
+  if (getAccessToken() === initialToken) {
+    await refreshSession()
+  }
+
+  const newToken = getAccessToken()
+
+  if (!newToken || getCurrentUser() !== initialUser) {
+    throw new Error(
+      'Session expirée. Veuillez vous reconnecter.'
+    )
+  }
+
+  const retryResponse = await send(newToken)
+
+  if (getCurrentUser() !== initialUser) {
+    throw new Error('Votre session a changé.')
+  }
+
+  return retryResponse
+}
+
 
 async function apiGet<T>(endpoint: string): Promise<T> {
   const response = await fetch(endpoint)
@@ -23,21 +83,15 @@ export function getLeaderboard(): Promise<LeaderboardEntry[]> {
   return apiGet<LeaderboardEntry[]>('/api/leaderboard')
 }
 
-async function authenticatedGet<T>(endpoint: string): Promise<T> {
-  const token = getAccessToken()
-
-  if (!token) {
-    throw new Error('Vous devez être connecté.')
-  }
-
-  const response = await fetch(endpoint, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  })
+async function authenticatedGet<T>(
+  endpoint: string
+): Promise<T> {
+  const response = await authenticatedFetch(endpoint)
 
   if (response.status === 401) {
-    throw new Error('Session expirée. Veuillez vous reconnecter.')
+    throw new Error(
+      'Session expirée. Veuillez vous reconnecter.'
+    )
   }
 
   if (!response.ok) {
@@ -60,17 +114,10 @@ export function getMyPredictionResults(): Promise<PredictionResult[]> {
 export async function createPrediction(
   prediction: CreatePredictionRequest
 ): Promise<Prediction> {
-  const token = getAccessToken()
-
-  if (!token) {
-    throw new Error('Vous devez être connecté.')
-  }
-
-  const response = await fetch('/api/predictions', {
+  const response = await authenticatedFetch('/api/predictions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(prediction),
   })
@@ -110,20 +157,16 @@ export async function updatePrediction(
   predictionId: number,
   prediction: UpdatePredictionRequest
 ): Promise<Prediction> {
-  const token = getAccessToken()
-
-  if (!token) {
-    throw new Error('Vous devez être connecté.')
-  }
-
-  const response = await fetch(`/api/predictions/${predictionId}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(prediction),
-  })
+  const response = await authenticatedFetch(
+    `/api/predictions/${predictionId}`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(prediction),
+    }
+  )
 
   if (!response.ok) {
     const errorBody: unknown = await response.json().catch(() => null)
@@ -162,20 +205,16 @@ export async function updateMatchResult(
   matchId: number,
   result: UpdateMatchResultRequest
 ): Promise<void> {
-  const token = getAccessToken()
-
-  if (!token) {
-    throw new Error('Vous devez être connecté.')
-  }
-
-  const response = await fetch(`/api/admin/matches/${matchId}/result`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(result),
-  })
+  const response = await authenticatedFetch(
+    `/api/admin/matches/${matchId}/result`,
+    {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(result),
+    }
+  )
 
   if (!response.ok) {
     const errorBody: unknown = await response.json().catch(() => null)

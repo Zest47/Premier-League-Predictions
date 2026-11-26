@@ -7,47 +7,233 @@ import type {
 } from '../types/api'
 
 let accessToken: string | null = null
+let currentUser: AuthUser | null = null
 
-export async function login(
-  credentials: LoginRequest
-): Promise<AuthUser> {
-  const response = await fetch('/api/auth/login', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(credentials),
-  })
+let refreshPromise: Promise<AuthUser | null> | null = null
+let authQueue: Promise<unknown> = Promise.resolve()
 
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new Error('Identifiant ou mot de passe incorrect.')
+const listeners = new Set<(user: AuthUser | null) => void>()
+
+function serializeAuth<T>(
+  operation: () => Promise<T>
+): Promise<T> {
+  const result = authQueue.then(async () => {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.locks
+    ) {
+      throw new Error(
+        'Votre navigateur ne prend pas en charge la gestion sécurisée des sessions.'
+      )
     }
 
-    throw new Error(`Erreur de connexion (${response.status}).`)
+    return navigator.locks.request(
+      'plp-auth-session',
+      { mode: 'exclusive' },
+      operation
+    )
+  })
+
+  authQueue = result.then(
+    () => undefined,
+    () => undefined
+  )
+
+  return result
+}
+
+function notifyListeners() {
+  for (const listener of listeners) {
+    listener(currentUser)
   }
+}
 
-  const data = (await response.json()) as LoginResponse
+const authChannel =
+  typeof window !== 'undefined' &&
+  typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('plp-auth-events')
+    : null
 
-  if (!data.token) {
-    throw new Error('Aucun token reçu du serveur.')
+authChannel?.addEventListener('message', (event) => {
+  if (
+    event.data?.type === 'logout' ||
+    event.data?.type === 'login'
+  ) {
+    clearSession()
+    window.location.reload()
+  }
+})
+
+export function subscribeToAuth(
+  listener: (user: AuthUser | null) => void
+): () => void {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function clearSession() {
+  accessToken = null
+  currentUser = null
+  notifyListeners()
+}
+
+function saveSession(data: LoginResponse): AuthUser {
+  if (
+    typeof data.token !== 'string' ||
+    !data.token ||
+    typeof data.userId !== 'number' ||
+    typeof data.username !== 'string' ||
+    typeof data.role !== 'string'
+  ) {
+    throw new Error('Réponse de connexion invalide.')
   }
 
   accessToken = data.token
 
-  return {
-    userId: data.userId,
-    username: data.username,
-    role: data.role,
-  }
-}
+  if (
+    currentUser?.userId !== data.userId ||
+    currentUser?.username !== data.username ||
+    currentUser?.role !== data.role
+  ) {
+    currentUser = {
+      userId: data.userId,
+      username: data.username,
+      role: data.role,
+    }
 
-export function logout(): void {
-  accessToken = null
+    notifyListeners()
+  }
+
+  return currentUser!
 }
 
 export function getAccessToken(): string | null {
   return accessToken
+}
+
+export function getCurrentUser(): AuthUser | null {
+  return currentUser
+}
+
+export function login(
+  credentials: LoginRequest
+): Promise<AuthUser> {
+  return serializeAuth(async () => {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-PLP-CSRF': '1',
+      },
+      body: JSON.stringify(credentials),
+    })
+
+    if (response.status === 401) {
+      throw new Error('Identifiant ou mot de passe incorrect.')
+    }
+
+    if (response.status === 429) {
+      throw new Error(
+        'Trop de tentatives. Veuillez réessayer plus tard.'
+      )
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        `Erreur de connexion (${response.status}).`
+      )
+    }
+
+    const data = (await response.json()) as LoginResponse
+
+    const user = saveSession(data)
+
+    authChannel?.postMessage({
+      type: 'login',
+    })
+
+    return user
+  })
+}
+
+export function refreshSession(): Promise<AuthUser | null> {
+  if (refreshPromise) {
+    return refreshPromise
+  }
+
+  refreshPromise = serializeAuth(async () => {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        'X-PLP-CSRF': '1',
+      },
+    })
+
+    if (response.status === 401) {
+      const hadSession = currentUser !== null
+
+      clearSession()
+
+      if (hadSession) {
+        authChannel?.postMessage({
+          type: 'logout',
+        })
+      }
+
+      return null
+    }
+
+    if (response.status === 429) {
+      throw new Error(
+        'Trop de demandes de renouvellement. Réessayez plus tard.'
+      )
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        `Impossible de renouveler la session (${response.status}).`
+      )
+    }
+
+    const data = (await response.json()) as LoginResponse
+
+    return saveSession(data)
+  }).finally(() => {
+    refreshPromise = null
+  })
+
+  return refreshPromise
+}
+
+export function logout(): Promise<void> {
+  return serializeAuth(async () => {
+    const response = await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        'X-PLP-CSRF': '1',
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error(
+        'Impossible de terminer la session. Veuillez réessayer.'
+      )
+    }
+
+    clearSession()
+    authChannel?.postMessage({
+      type: 'logout',
+    })
+  })
 }
 
 export async function register(
@@ -60,6 +246,12 @@ export async function register(
     },
     body: JSON.stringify(data),
   })
+
+  if (response.status === 429) {
+    throw new Error(
+      'Trop de tentatives. Veuillez réessayer plus tard.'
+    )
+  }
 
   if (!response.ok) {
     if (response.status === 409) {

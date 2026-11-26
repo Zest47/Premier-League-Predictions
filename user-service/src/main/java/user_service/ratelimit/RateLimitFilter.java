@@ -1,8 +1,8 @@
-
 package user_service.ratelimit;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.google.common.net.InetAddresses;
 
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
@@ -22,8 +22,6 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
-
-import com.google.common.net.InetAddresses;
 
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -59,11 +57,18 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         boolean login = "/api/auth/login".equals(path);
         boolean register = "/api/users".equals(path);
+        boolean refresh = "/api/auth/refresh".equals(path);
+        boolean logout = "/api/auth/logout".equals(path);
+        boolean changePassword = "/api/users/change-password".equals(path);
 
-        if (!login && !register) {
-            filterChain.doFilter(request, response);
-            return;
+        if (!login && !register && !refresh
+                && !logout && !changePassword) {
+
+        filterChain.doFilter(request, response);
+        return;
         }
+
+        response.setHeader("Cache-Control", "no-store");
 
         String providedSecret =
                 request.getHeader("X-PLP-Proxy-Secret");
@@ -96,43 +101,79 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String clientIp = request.getRemoteAddr();
 
         if (authenticatedProxy) {
+
             if (forwardedIp == null
-                || !InetAddresses.isInetAddress(forwardedIp)) {
+                    || !InetAddresses.isInetAddress(forwardedIp)) {
 
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            response.setContentType("application/json;charset=UTF-8");
+                response.setStatus(
+                        HttpServletResponse.SC_BAD_REQUEST
+                );
 
-            response.getWriter().write(
-                    "{\"error\":\"Invalid client IP\"}"
+                response.setContentType(
+                        "application/json;charset=UTF-8"
+                );
+
+                response.getWriter().write(
+                        "{\"error\":\"Invalid client IP\"}"
+                );
+
+                return;
+            }
+
+            clientIp = InetAddresses.toAddrString(
+                    InetAddresses.forString(forwardedIp)
             );
-
-            return;
         }
 
-            clientIp = forwardedIp;
+        String action;
+        int capacity;
+        Duration refillPeriod;
+
+        if (login) {
+                action = "login";
+                capacity = 10;
+                refillPeriod = Duration.ofMinutes(1);
+
+                } else if (register) {
+                action = "register";
+                capacity = 5;
+                refillPeriod = Duration.ofHours(1);
+
+                } else if (refresh) {
+                action = "refresh";
+                capacity = 30;
+                refillPeriod = Duration.ofMinutes(1);
+
+                } else if (changePassword) {
+                action = "change-password";
+                capacity = 5;
+                refillPeriod = Duration.ofHours(1);
+
+                } else {
+                action = "logout";
+                capacity = 30;
+                refillPeriod = Duration.ofMinutes(1);
         }
 
-        String key = (login ? "login:" : "register:") + clientIp;
+        String key = action + ":" + clientIp;
 
         Bucket bucket = buckets.get(key, ignored -> {
-            Bandwidth limit = login
-                    ? Bandwidth.builder()
-                        .capacity(10)
-                        .refillGreedy(10, Duration.ofMinutes(1))
-                        .build()
-                    : Bandwidth.builder()
-                        .capacity(5)
-                        .refillGreedy(5, Duration.ofHours(1))
-                        .build();
+
+            Bandwidth limit = Bandwidth.builder()
+                    .capacity(capacity)
+                    .refillGreedy(capacity, refillPeriod)
+                    .build();
 
             return Bucket.builder()
                     .addLimit(limit)
                     .build();
         });
 
-        ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+        ConsumptionProbe probe =
+                bucket.tryConsumeAndReturnRemaining(1);
 
         if (!probe.isConsumed()) {
+
             long retryAfter = Math.max(
                     1,
                     TimeUnit.NANOSECONDS.toSeconds(
@@ -141,14 +182,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
             );
 
             response.setStatus(429);
+
             response.setHeader(
                     "Retry-After",
                     String.valueOf(retryAfter)
             );
-            response.setContentType("application/json;charset=UTF-8");
+
+            response.setContentType(
+                    "application/json;charset=UTF-8"
+            );
+
             response.getWriter().write(
                     "{\"error\":\"Trop de tentatives. Veuillez réessayer plus tard.\"}"
             );
+
             return;
         }
 
