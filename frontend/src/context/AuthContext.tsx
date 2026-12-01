@@ -3,6 +3,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import type { AuthUser, LoginRequest } from '../types/api'
 
+import { useRateLimit } from '../hooks/useRateLimit'
+import RateLimitNotice from '../components/RateLimitNotice'
+
 import {
   login as loginRequest,
   logout as logoutRequest,
@@ -25,6 +28,12 @@ export function AuthProvider({
   const [isLoading, setIsLoading] = useState(true)
   const [sessionError, setSessionError] = useState(false)
   const [restoreAttempt, setRestoreAttempt] = useState(0)
+
+  const {
+    remainingSeconds,
+    isBlocked,
+    formattedTime,
+  } = useRateLimit('refresh')
 
   useEffect(() => {
     let active = true
@@ -78,24 +87,39 @@ export function AuthProvider({
     )
   }
 
+
   if (sessionError) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#0c1118] px-4 text-center text-white">
-        <p role="alert" className="text-gray-300">
-          Impossible de vérifier votre session.
-        </p>
+        <div className="w-full max-w-md space-y-4">
+          {isBlocked ? (
+            <RateLimitNotice
+              remainingSeconds={remainingSeconds}
+              message="Trop de demandes de renouvellement."
+            />
+          ) : (
+            <p role="alert" className="text-gray-300">
+              Impossible de vérifier votre session.
+            </p>
+          )}
 
-        <button
-          type="button"
-          onClick={() => {
-            setIsLoading(true)
-            setSessionError(false)
-            setRestoreAttempt((attempt) => attempt + 1)
-          }}
-          className="rounded-xl bg-lime-400 px-5 py-3 font-bold text-black"
-        >
-          Réessayer
-        </button>
+          <button
+            type="button"
+            disabled={isBlocked}
+            onClick={() => {
+              if (isBlocked) return
+
+              setIsLoading(true)
+              setSessionError(false)
+              setRestoreAttempt((attempt) => attempt + 1)
+            }}
+            className="w-full rounded-xl bg-lime-400 px-5 py-3 font-bold text-black disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {isBlocked
+              ? `Réessayer dans ${formattedTime}`
+              : 'Réessayer'}
+          </button>
+        </div>
       </div>
     )
   }

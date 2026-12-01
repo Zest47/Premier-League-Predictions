@@ -2,6 +2,9 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { LockKeyhole, LogIn } from 'lucide-react'
+import { useRateLimit } from '../hooks/useRateLimit'
+import { RateLimitError } from '../services/rateLimit'
+import RateLimitNotice from '../components/RateLimitNotice'
 
 import { useAuth } from '../context/useAuth'
 
@@ -14,8 +17,21 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const {
+  remainingSeconds,
+  isBlocked,
+  formattedTime,
+  } = useRateLimit('login')
+
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault()
+
+    if (loading || isBlocked) {
+      return
+    }
+
     setError(null)
     setLoading(true)
 
@@ -23,11 +39,15 @@ export default function Login() {
       await login({ username, password })
       navigate('/')
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Une erreur est survenue.'
-      )
+      if (err instanceof RateLimitError) {
+        setError(null)
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Une erreur est survenue.'
+        )
+      }
     } finally {
       setLoading(false)
     }
@@ -95,7 +115,14 @@ export default function Login() {
             />
           </div>
 
-          {error && (
+          {isBlocked && (
+            <RateLimitNotice
+              remainingSeconds={remainingSeconds}
+              message="Trop de tentatives de connexion."
+            />
+          )}
+
+          {error && !isBlocked && (
             <div
               role="alert"
               className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300"
@@ -106,11 +133,16 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-bold text-black hover:bg-lime-300 disabled:opacity-50"
+            disabled={loading || isBlocked}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-bold text-black hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <LogIn size={19} />
-            {loading ? 'Connexion...' : 'Se connecter'}
+
+            {isBlocked
+              ? `Réessayer dans ${formattedTime}`
+              : loading
+                ? 'Connexion...'
+                : 'Se connecter'}
           </button>
         </form>
 

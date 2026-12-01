@@ -4,6 +4,10 @@ import { useNavigate, Link, Navigate } from 'react-router-dom'
 import { UserPlus } from 'lucide-react'
 import { useAuth } from '../context/useAuth'
 
+import { useRateLimit } from '../hooks/useRateLimit'
+import { RateLimitError } from '../services/rateLimit'
+import RateLimitNotice from '../components/RateLimitNotice'
+
 import { register } from '../services/auth'
 
 export default function Register() {
@@ -17,8 +21,22 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const {
+    remainingSeconds,
+    isBlocked,
+    formattedTime,
+  } = useRateLimit('register')
+
+
+async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault()
+
+    if (loading || isBlocked) {
+      return
+    }
+
     setError(null)
 
     if (password !== confirmPassword) {
@@ -27,7 +45,16 @@ export default function Register() {
     }
 
     if (password.length < 8) {
-      setError('Le mot de passe doit contenir au moins 8 caractères.')
+      setError(
+        'Le mot de passe doit contenir au moins 8 caractères.'
+      )
+      return
+    }
+
+    if (new TextEncoder().encode(password).length > 72) {
+      setError(
+        'Le mot de passe dépasse la longueur maximale autorisée.'
+      )
       return
     }
 
@@ -45,11 +72,15 @@ export default function Register() {
         state: { registrationSuccess: true },
       })
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur est survenue lors de l'inscription."
-      )
+      if (err instanceof RateLimitError) {
+        setError(null)
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Une erreur est survenue lors de l'inscription."
+        )
+      }
     } finally {
       setLoading(false)
     }
@@ -147,7 +178,14 @@ export default function Register() {
             />
           </div>
 
-          {error && (
+          {isBlocked && (
+            <RateLimitNotice
+              remainingSeconds={remainingSeconds}
+              message="Trop de tentatives d'inscription."
+            />
+          )}
+
+          {error && !isBlocked && (
             <div
               role="alert"
               className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300"
@@ -158,11 +196,16 @@ export default function Register() {
 
           <button
             type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-bold text-black hover:bg-lime-300 disabled:opacity-50"
+            disabled={loading || isBlocked}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-bold text-black hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <UserPlus size={19} />
-            {loading ? 'Création du compte...' : "S'inscrire"}
+
+            {isBlocked
+              ? `Réessayer dans ${formattedTime}`
+              : loading
+                ? 'Création du compte...'
+                : "S'inscrire"}
           </button>
         </form>
 

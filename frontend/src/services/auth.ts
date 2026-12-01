@@ -6,6 +6,11 @@ import type {
   RegisterRequest,
 } from '../types/api'
 
+import {
+  ensureRateLimitAllowed,
+  handleRateLimitResponse,
+} from './rateLimit'
+
 let accessToken: string | null = null
 let currentUser: AuthUser | null = null
 
@@ -118,10 +123,13 @@ export function getCurrentUser(): AuthUser | null {
   return currentUser
 }
 
+
 export function login(
   credentials: LoginRequest
 ): Promise<AuthUser> {
   return serializeAuth(async () => {
+    ensureRateLimitAllowed('login')
+
     const response = await fetch('/api/auth/login', {
       method: 'POST',
       credentials: 'same-origin',
@@ -133,14 +141,10 @@ export function login(
       body: JSON.stringify(credentials),
     })
 
+    handleRateLimitResponse(response, 'login')
+
     if (response.status === 401) {
       throw new Error('Identifiant ou mot de passe incorrect.')
-    }
-
-    if (response.status === 429) {
-      throw new Error(
-        'Trop de tentatives. Veuillez réessayer plus tard.'
-      )
     }
 
     if (!response.ok) {
@@ -161,12 +165,16 @@ export function login(
   })
 }
 
+
+
 export function refreshSession(): Promise<AuthUser | null> {
   if (refreshPromise) {
     return refreshPromise
   }
 
   refreshPromise = serializeAuth(async () => {
+    ensureRateLimitAllowed('refresh')
+
     const response = await fetch('/api/auth/refresh', {
       method: 'POST',
       credentials: 'same-origin',
@@ -175,6 +183,8 @@ export function refreshSession(): Promise<AuthUser | null> {
         'X-PLP-CSRF': '1',
       },
     })
+
+    handleRateLimitResponse(response, 'refresh')
 
     if (response.status === 401) {
       const hadSession = currentUser !== null
@@ -188,12 +198,6 @@ export function refreshSession(): Promise<AuthUser | null> {
       }
 
       return null
-    }
-
-    if (response.status === 429) {
-      throw new Error(
-        'Trop de demandes de renouvellement. Réessayez plus tard.'
-      )
     }
 
     if (!response.ok) {
@@ -212,8 +216,12 @@ export function refreshSession(): Promise<AuthUser | null> {
   return refreshPromise
 }
 
+
+
 export function logout(): Promise<void> {
   return serializeAuth(async () => {
+    ensureRateLimitAllowed('logout')
+
     const response = await fetch('/api/auth/logout', {
       method: 'POST',
       credentials: 'same-origin',
@@ -223,6 +231,8 @@ export function logout(): Promise<void> {
       },
     })
 
+    handleRateLimitResponse(response, 'logout')
+
     if (!response.ok) {
       throw new Error(
         'Impossible de terminer la session. Veuillez réessayer.'
@@ -230,28 +240,31 @@ export function logout(): Promise<void> {
     }
 
     clearSession()
+
     authChannel?.postMessage({
       type: 'logout',
     })
   })
 }
 
+
+
 export async function register(
   data: RegisterRequest
 ): Promise<void> {
+  ensureRateLimitAllowed('register')
+
   const response = await fetch('/api/users', {
     method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(data),
   })
 
-  if (response.status === 429) {
-    throw new Error(
-      'Trop de tentatives. Veuillez réessayer plus tard.'
-    )
-  }
+  handleRateLimitResponse(response, 'register')
 
   if (!response.ok) {
     if (response.status === 409) {
