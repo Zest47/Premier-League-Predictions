@@ -123,6 +123,34 @@ export function getCurrentUser(): AuthUser | null {
   return currentUser
 }
 
+async function handleTurnstileResponse(
+  response: Response
+): Promise<void> {
+  if (
+    response.status !== 400 &&
+    response.status !== 503
+  ) {
+    return
+  }
+
+  const data = await response
+    .clone()
+    .json()
+    .catch(() => null)
+
+  if (data?.code === 'TURNSTILE_INVALID') {
+    throw new Error(
+      'Veuillez renouveler la vérification de sécurité.'
+    )
+  }
+
+  if (data?.code === 'TURNSTILE_UNAVAILABLE') {
+    throw new Error(
+      'La vérification de sécurité est temporairement indisponible. Veuillez réessayer.'
+    )
+  }
+}
+
 
 export function login(
   credentials: LoginRequest
@@ -142,6 +170,7 @@ export function login(
     })
 
     handleRateLimitResponse(response, 'login')
+    await handleTurnstileResponse(response)
 
     if (response.status === 401) {
       throw new Error('Identifiant ou mot de passe incorrect.')
@@ -265,6 +294,7 @@ export async function register(
   })
 
   handleRateLimitResponse(response, 'register')
+  await handleTurnstileResponse(response)
 
   if (!response.ok) {
     if (response.status === 409) {

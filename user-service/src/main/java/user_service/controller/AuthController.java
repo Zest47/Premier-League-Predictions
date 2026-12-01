@@ -12,6 +12,7 @@ import user_service.dto.LoginRequest;
 import user_service.dto.LoginResponse;
 import user_service.service.AuthService;
 import user_service.service.RefreshTokenService;
+import user_service.service.TurnstileService;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -27,22 +28,29 @@ public class AuthController {
 
     private final AuthService authService;
     private final RefreshTokenService refreshTokenService;
+    private final TurnstileService turnstileService;
 
     @Value("${plp.auth.cookie.secure:true}")
     private boolean secureCookie;
 
     public AuthController(
-            AuthService authService,
-            RefreshTokenService refreshTokenService
-    ) {
+                AuthService authService,
+                RefreshTokenService refreshTokenService,
+                TurnstileService turnstileService
+        ) {
         this.authService = authService;
         this.refreshTokenService = refreshTokenService;
-    }
+        this.turnstileService = turnstileService;
+        }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(
-            @Valid @RequestBody LoginRequest request
-    ) {
+        public ResponseEntity<LoginResponse> login(
+                @Valid @RequestBody LoginRequest request
+        ) {
+        turnstileService.verify(
+                request.getTurnstileToken(),
+                "login"
+        );
 
         RefreshTokenService.RefreshResult session =
                 authService.login(
@@ -51,7 +59,7 @@ public class AuthController {
                 );
 
         return createSessionResponse(session);
-    }
+        }
 
     @PostMapping("/refresh")
     public ResponseEntity<LoginResponse> refresh(

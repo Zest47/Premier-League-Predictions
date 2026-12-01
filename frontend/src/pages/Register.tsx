@@ -8,6 +8,8 @@ import { useRateLimit } from '../hooks/useRateLimit'
 import { RateLimitError } from '../services/rateLimit'
 import RateLimitNotice from '../components/RateLimitNotice'
 
+import TurnstileWidget from '../components/TurnstileWidget'
+
 import { register } from '../services/auth'
 
 export default function Register() {
@@ -27,13 +29,27 @@ export default function Register() {
     formattedTime,
   } = useRateLimit('register')
 
+  const [turnstileToken, setTurnstileToken] =
+    useState<string | null>(null)
+
+  const [turnstileAttempt, setTurnstileAttempt] =
+    useState(0)
+
+  const turnstileEnabled = Boolean(
+    import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
+  )
+
 
 async function handleSubmit(
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault()
 
-    if (loading || isBlocked) {
+    if (
+      loading ||
+      isBlocked ||
+      (turnstileEnabled && !turnstileToken)
+    ) {
       return
     }
 
@@ -65,6 +81,7 @@ async function handleSubmit(
         username: username.trim(),
         email: email.trim(),
         password,
+        turnstileToken: turnstileToken ?? undefined,
       })
 
       navigate('/login', {
@@ -82,8 +99,10 @@ async function handleSubmit(
         )
       }
     } finally {
-      setLoading(false)
-    }
+        setLoading(false)
+        setTurnstileToken(null)
+        setTurnstileAttempt((value) => value + 1)
+      }
   }
 
   const inputClass =
@@ -177,6 +196,11 @@ async function handleSubmit(
               placeholder="Répétez votre mot de passe"
             />
           </div>
+          <TurnstileWidget
+            key={turnstileAttempt}
+            action="register"
+            onToken={setTurnstileToken}
+          />
 
           {isBlocked && (
             <RateLimitNotice
@@ -196,7 +220,11 @@ async function handleSubmit(
 
           <button
             type="submit"
-            disabled={loading || isBlocked}
+            disabled={
+              loading ||
+              isBlocked ||
+              (turnstileEnabled && !turnstileToken)
+            }
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-bold text-black hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <UserPlus size={19} />

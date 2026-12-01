@@ -5,6 +5,7 @@ import { LockKeyhole, LogIn } from 'lucide-react'
 import { useRateLimit } from '../hooks/useRateLimit'
 import { RateLimitError } from '../services/rateLimit'
 import RateLimitNotice from '../components/RateLimitNotice'
+import TurnstileWidget from '../components/TurnstileWidget'
 
 import { useAuth } from '../context/useAuth'
 
@@ -23,12 +24,26 @@ export default function Login() {
   formattedTime,
   } = useRateLimit('login')
 
+  const [turnstileToken, setTurnstileToken] =
+    useState<string | null>(null)
+
+  const [turnstileAttempt, setTurnstileAttempt] =
+    useState(0)
+
+  const turnstileEnabled = Boolean(
+    import.meta.env.VITE_TURNSTILE_SITE_KEY?.trim()
+  )
+
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault()
 
-    if (loading || isBlocked) {
+    if (
+      loading ||
+      isBlocked ||
+      (turnstileEnabled && !turnstileToken)
+    ) {
       return
     }
 
@@ -36,7 +51,11 @@ export default function Login() {
     setLoading(true)
 
     try {
-      await login({ username, password })
+      await login({
+        username,
+        password,
+        turnstileToken: turnstileToken ?? undefined,
+      })
       navigate('/')
     } catch (err) {
       if (err instanceof RateLimitError) {
@@ -49,8 +68,10 @@ export default function Login() {
         )
       }
     } finally {
-      setLoading(false)
-    }
+        setLoading(false)
+        setTurnstileToken(null)
+        setTurnstileAttempt((value) => value + 1)
+      }
   }
 
   if (user) {
@@ -114,6 +135,11 @@ export default function Login() {
               placeholder="Votre mot de passe"
             />
           </div>
+          <TurnstileWidget
+            key={turnstileAttempt}
+            action="login"
+            onToken={setTurnstileToken}
+          />
 
           {isBlocked && (
             <RateLimitNotice
@@ -133,7 +159,11 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={loading || isBlocked}
+            disabled={
+              loading ||
+              isBlocked ||
+              (turnstileEnabled && !turnstileToken)
+            }
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-lime-400 px-5 py-3 font-bold text-black hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <LogIn size={19} />

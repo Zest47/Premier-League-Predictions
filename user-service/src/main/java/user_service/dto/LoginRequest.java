@@ -25,4 +25,14 @@ public class LoginRequest {
     public void setPassword(String password) {
         this.password = password;
     }
+
+    private String turnstileToken;
+
+    public String getTurnstileToken() {
+        return turnstileToken;
+    }
+
+    public void setTurnstileToken(String turnstileToken) {
+        this.turnstileToken = turnstileToken;
+    }
 }

@@ -15,6 +15,7 @@ import user_service.dto.CreateUserRequest;
 import user_service.dto.UserResponse;
 import user_service.entity.User;
 import user_service.service.UserService;
+import user_service.service.TurnstileService;
 
 import java.util.List;
 
@@ -29,15 +30,24 @@ public class UserController {
     private boolean secureCookie;
 
     private final UserService userService;
+    private final TurnstileService turnstileService;
 
-    public UserController(UserService userService) {
+    public UserController(
+        UserService userService,
+        TurnstileService turnstileService
+        ) {
         this.userService = userService;
-    }
+        this.turnstileService = turnstileService;
+        }
 
     @PostMapping
-    public ResponseEntity<UserResponse> register(
-            @Valid @RequestBody CreateUserRequest request
-    ) {
+        public ResponseEntity<UserResponse> register(
+                @Valid @RequestBody CreateUserRequest request
+        ) {
+        turnstileService.verify(
+                request.getTurnstileToken(),
+                "register"
+        );
 
         User user = userService.registerUser(
                 request.getUsername(),
@@ -48,7 +58,7 @@ public class UserController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(new UserResponse(user));
-    }
+        }
 
     @PostMapping("/change-password")
     public ResponseEntity<Void> changePassword(

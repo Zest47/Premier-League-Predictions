@@ -27,12 +27,14 @@ export interface LeaderboardEntry {
 export interface LoginRequest {
   username: string
   password: string
+  turnstileToken?: string
 }
 
 export interface RegisterRequest {
   username: string
   email: string
   password: string
+  turnstileToken?: string
 }
 
 export interface LoginResponse {
