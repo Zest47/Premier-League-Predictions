@@ -78,7 +78,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
         boolean requestEmailVerification =
                 "/api/users/request-email-verification".equals(path);
 
-        if (!login
+        boolean joinGroup = "/api/groups/join".equals(path);
+        if (!joinGroup && !login
                 && !register
                 && !refresh
                 && !logout
@@ -154,7 +155,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         int capacity;
         Duration refillPeriod;
 
-        if (login) {
+        if (joinGroup) {
+            action = "group-join"; capacity = 10; refillPeriod = Duration.ofMinutes(10);
+        } else if (login) {
         action = "login";
         capacity = 10;
         refillPeriod = Duration.ofMinutes(1);

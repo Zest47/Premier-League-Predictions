@@ -1,4 +1,3 @@
-
 package user_service.exception;
 
 import org.springframework.http.HttpStatus;
@@ -67,6 +66,7 @@ public class GlobalExceptionHandler {
                 ResponseStatusException exception
         ) {
         String code = exception.getReason();
+        if (code != null && java.util.Set.of("Groupe introuvable.","Action réservée au propriétaire.","Nom invalide.","Limite de groupes créés atteinte.","Code invalide.","Limite de groupes ou de membres atteinte.","Le propriétaire doit supprimer le groupe.","Exclusion interdite.","Rôle invalide.").contains(code)) return ResponseEntity.status(exception.getStatusCode()).body(Map.of("error",code));
 
         if (code != null) {
 

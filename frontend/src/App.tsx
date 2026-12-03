@@ -21,6 +21,7 @@ import ResetPassword from './pages/ResetPassword'
 import VerifyEmail from './pages/VerifyEmail'
 import Account from './pages/Account'
 import Statistics from './pages/Statistics'
+import Groups from './pages/Groups'
 
 function AuthenticatedApplication() {
   return (
@@ -61,6 +62,8 @@ function App() {
             <Route path="/predictions" element={<Predictions />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/admin/matches" element={<AdminMatches />} />
+            <Route path="/groups" element={<Groups />} />
+            <Route path="/groups/:id" element={<Groups />} />
             <Route path="/statistics" element={<Statistics />} />
             <Route path="/account" element={<Account />} />
           </Route>

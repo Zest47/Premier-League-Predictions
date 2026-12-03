@@ -6,6 +6,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
+      '^/api/groups(?:$|/(?![^/]+/leaderboard$))': {
+        target: 'http://localhost:8081', changeOrigin: true,
+      },
       '/api/auth': {
         target: 'http://localhost:8081',
         changeOrigin: true,

@@ -1,4 +1,3 @@
-
 interface Env {
   PLP_PROXY_SECRET?: string
 }
@@ -94,6 +93,7 @@ export const onRequest = async (context: Context): Promise<Response> => {
   }
 
   const isUserServiceRequest =
+    (incomingUrl.pathname === '/api/groups' || (incomingUrl.pathname.startsWith('/api/groups/') && !/^\/api\/groups\/[^/]+\/leaderboard$/.test(incomingUrl.pathname))) ||
     incomingUrl.pathname === '/api/auth' ||
     incomingUrl.pathname.startsWith('/api/auth/') ||
     incomingUrl.pathname === '/api/users' ||

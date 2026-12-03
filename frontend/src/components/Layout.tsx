@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Target,
   Trophy,
+  Users,
   ChartNoAxesCombined,
   CircleUserRound,
   LogIn,
@@ -20,6 +21,7 @@ const navigation = [
   { name: 'Matchs', path: '/matches', icon: CalendarDays },
   { name: 'Mes pronostics', path: '/predictions', icon: Target },
   { name: 'Statistiques', path: '/statistics', icon: ChartNoAxesCombined },
+  { name: 'Groupes', path: '/groups', icon: Users },
   { name: 'Classement', path: '/leaderboard', icon: Trophy },
 ]
 
