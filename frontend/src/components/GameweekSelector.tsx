@@ -1,0 +1,7 @@
+import type { WeekCalendar } from '../services/api'
+export default function GameweekSelector({calendar, selected, onSelect, disabled = false}: {calendar: WeekCalendar; selected: number | null; onSelect: (week: number) => void; disabled?: boolean}) {
+  return <section className="space-y-2 rounded-xl bg-[#19232e] p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-bold">Journée {selected ?? '—'}</h2><button type="button" disabled={disabled || calendar.currentGameweek === null} onClick={() => calendar.currentGameweek !== null && onSelect(calendar.currentGameweek)} className="text-sm text-lime-400">Journée actuelle : {calendar.currentGameweek ?? '—'}</button></div>
+    <div className="grid grid-cols-8 gap-1 sm:grid-cols-13 lg:grid-cols-19">{calendar.weeks.map(w => <button type="button" key={w.gameweek} disabled={disabled} aria-pressed={selected === w.gameweek} aria-label={`Journée ${w.gameweek}${w.gameweek === calendar.currentGameweek ? ', actuelle' : ''}`} onClick={() => onSelect(w.gameweek)} className={`rounded-md border px-1 py-1 text-sm ${selected === w.gameweek ? 'border-lime-400 bg-lime-400 font-bold text-black' : w.gameweek === calendar.currentGameweek ? 'border-lime-400 text-lime-400' : w.gameweek < (calendar.currentGameweek ?? 0) ? 'border-white/5 text-gray-500' : 'border-white/10 text-white'}`}>{w.gameweek}</button>)}</div>
+  </section>
+}

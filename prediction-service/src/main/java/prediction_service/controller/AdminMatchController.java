@@ -27,4 +27,9 @@ public class AdminMatchController {
                 matchService.updateMatchResult(id, request)
         );
     }
+    @PutMapping("/gameweek/{gameweek}/results")
+    public java.util.List<MatchResponse> saveWeek(@PathVariable Integer gameweek,
+            @Valid @RequestBody prediction_service.dto.WeekScores request) {
+        return matchService.saveWeek(gameweek, request);
+    }
 }

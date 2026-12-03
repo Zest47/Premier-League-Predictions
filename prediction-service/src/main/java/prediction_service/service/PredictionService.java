@@ -43,6 +43,8 @@ public class PredictionService {
                         new IllegalArgumentException("Match not found")
                 );
 
+        match = lockMatch(match);
+
         // Vérifier si l'utilisateur a déjà pronostiqué
         if (predictionRepository.existsByUserIdAndMatchId(
                 userId, match.getId()
@@ -160,7 +162,8 @@ public class PredictionService {
         }
 
         // 3. Récupérer le match
-        Match match = prediction.getMatch();
+        Match match = lockMatch(prediction.getMatch());
+        entityManager.refresh(prediction);
 
         // 4. Vérifier le statut du match
         if (!"SCHEDULED".equals(match.getStatus())) {
@@ -195,4 +198,42 @@ public class PredictionService {
 
         return new PredictionResponse(updatedPrediction);
         }
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    private Match lockMatch(Match match) {
+        Match locked = matchRepository.lockWeek(match.getGameweek()).stream()
+                .filter(m -> m.getId().equals(match.getId())).findFirst().orElseThrow();
+        entityManager.refresh(locked);
+        return locked;
+    }
+
+    @Transactional
+    public List<PredictionResponse> saveWeek(Long userId, Integer week, prediction_service.dto.WeekScores request) {
+        var matches = matchRepository.lockWeek(week);
+        var byId = new java.util.HashMap<Long, Match>();
+        matches.forEach(m -> byId.put(m.getId(), m));
+        var now = OffsetDateTime.now();
+        var deadline = matches.stream().map(Match::getStartDate).min(OffsetDateTime::compareTo)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid gameweek")).minusHours(1);
+        if (!now.isBefore(deadline)) throw new IllegalStateException("Prediction deadline has passed");
+        var seen = new java.util.HashSet<Long>();
+        var result = new java.util.ArrayList<PredictionResponse>();
+        for (var score : request.scores()) {
+            var match = byId.get(score.matchId());
+            if (match == null || !seen.add(score.matchId())) throw new IllegalArgumentException("Invalid or duplicate match");
+            if (!"SCHEDULED".equals(match.getStatus())) throw new IllegalStateException("Match is not open for predictions");
+            var prediction = predictionRepository.findByUserIdAndMatchId(userId, match.getId()).orElseGet(() -> {
+                var created = new Prediction();
+                created.setUserId(userId); created.setMatch(match); created.setCreatedAt(now);
+                return created;
+            });
+            prediction.setPredictedHomeScore(score.homeScore());
+            prediction.setPredictedAwayScore(score.awayScore());
+            prediction.setUpdatedAt(now);
+            result.add(new PredictionResponse(predictionRepository.save(prediction)));
+        }
+        return result;
+    }
 }

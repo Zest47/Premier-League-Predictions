@@ -1,0 +1,16 @@
+warning: in the working copy of 'frontend/src/components/PlayerStats.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/AdminMatches.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/Dashboard.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/Leaderboard.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/Matches.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/pages/Predictions.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/services/api.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/src/types/api.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/controller/AdminMatchController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/controller/MatchController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/controller/PredictionController.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/dto/LeaderboardResponse.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/repository/MatchRepository.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/service/LeaderboardService.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/service/MatchService.java', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'prediction-service/src/main/java/prediction_service/service/PredictionService.java', LF will be replaced by CRLF the next time Git touches it

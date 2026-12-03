@@ -43,4 +43,6 @@ public class MatchController {
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
+    @GetMapping("/gameweeks")
+    public java.util.Map<String,Object> gameweeks() { return matchService.gameweeks(); }
 }

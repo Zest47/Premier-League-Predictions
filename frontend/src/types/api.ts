@@ -1,4 +1,3 @@
-
 export interface Team {
   id: number
   name: string
@@ -16,6 +15,7 @@ export interface Match {
 }
 
 export interface LeaderboardEntry {
+  username?: string
   rank: number
   userId: number
   totalPoints: number
@@ -68,7 +68,7 @@ export interface PredictionResult {
   actualHomeScore: number | null
   actualAwayScore: number | null
   matchStatus: string
-  points: number
+  points: number | null
 }
 
 export interface CreatePredictionRequest {

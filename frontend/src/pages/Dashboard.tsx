@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -9,16 +8,17 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
-import { getMatches, getLeaderboard } from '../services/api'
+import { getMatches, getLeaderboard, getGameweeks } from '../services/api'
 import type { Match, LeaderboardEntry } from '../types/api'
 
 import { useAuth } from '../context/useAuth'
 import { getMyPredictionResults } from '../services/api'
 import PlayerStats from '../components/PlayerStats'
 import type { PredictionResult } from '../types/api'
-import { getCurrentGameweek } from '../utils/currentGameweek'
+
 
 export default function Dashboard() {
+  const [currentGameweek,setCurrentGameweek] = useState<number | null>(null)
   const [matches, setMatches] = useState<Match[]>([])
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -32,9 +32,10 @@ export default function Dashboard() {
   useEffect(() => {
     let active = true
 
-    Promise.all([getMatches(), getLeaderboard()])
-      .then(([matchesData, leaderboardData]) => {
+    Promise.all([getMatches(), getLeaderboard(), getGameweeks()])
+      .then(([matchesData, leaderboardData, calendar]) => {
         if (!active) return
+        setCurrentGameweek(calendar.currentGameweek)
         setMatches(matchesData)
         setLeaderboard(leaderboardData)
       })
@@ -117,7 +118,7 @@ export default function Dashboard() {
     ? leaderboard.find((entry) => entry.userId === user.userId) ?? null
     : null
 
-    const currentGameweek = getCurrentGameweek(matches)
+
 
     const currentGameweekMatches = matches
     .filter((match) => match.gameweek === currentGameweek)
@@ -208,7 +209,7 @@ export default function Dashboard() {
                 </p>
                 )}
 
-              <div className="space-y-4">
+              <div className="space-y-1">
                 
             {currentGameweekMatches.map((match) => {
             const isFinished =
@@ -219,9 +220,9 @@ export default function Dashboard() {
             return (
                 <div
                 key={match.id}
-                className="rounded-xl border border-white/5 bg-[#121a24] p-4"
+                className="rounded-xl border border-white/5 bg-[#121a24] p-2"
                 >
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
                     <span className="text-xs font-semibold text-lime-400">
                     Journée {match.gameweek}
                     </span>
@@ -268,7 +269,7 @@ export default function Dashboard() {
                     </div>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-gray-400">
+                <div className="mt-1 flex items-center gap-2 border-t border-white/10 pt-1 text-xs text-gray-400">
                     <CalendarDays size={15} />
 
                     <span>
@@ -308,14 +309,14 @@ export default function Dashboard() {
                 {leaderboard.slice(0, 5).map((entry) => (
                   <div
                     key={entry.userId}
-                    className="flex items-center justify-between rounded-xl bg-[#121a24] p-4"
+                    className="flex items-center justify-between rounded-xl bg-[#121a24] p-2"
                   >
                     <div className="flex items-center gap-3">
                       <span className="font-black text-lime-400">
                         #{entry.rank}
                       </span>
                       <span className="font-semibold">
-                        Joueur #{entry.userId}
+                        {entry.username ?? `Joueur #${entry.userId}`}
                       </span>
                     </div>
                     <span className="font-black">
@@ -357,7 +358,7 @@ export default function Dashboard() {
               {finishedMatches.map((match) => (
                 <div
                   key={match.id}
-                  className="flex items-center justify-between gap-4 rounded-xl bg-[#121a24] p-4"
+                  className="flex items-center justify-between gap-4 rounded-xl bg-[#121a24] p-2"
                 >
                   <div>
                     <p className="font-semibold">{match.homeTeam.name}</p>

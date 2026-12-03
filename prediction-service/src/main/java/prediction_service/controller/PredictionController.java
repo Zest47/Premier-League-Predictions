@@ -75,4 +75,9 @@ public class PredictionController {
 
         return ResponseEntity.ok(response);
     }
+    @PutMapping("/gameweek/{gameweek}")
+    public List<PredictionResponse> saveWeek(@PathVariable Integer gameweek, Authentication authentication,
+            @Valid @RequestBody prediction_service.dto.WeekScores request) {
+        return predictionService.saveWeek((Long) authentication.getPrincipal(), gameweek, request);
+    }
 }

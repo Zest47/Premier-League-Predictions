@@ -13,6 +13,9 @@ import java.util.*;
 @Service
 public class LeaderboardService {
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     private final PredictionRepository predictionRepository;
     private final PredictionScoringService scoringService;
 
@@ -79,6 +82,11 @@ public class LeaderboardService {
         List<LeaderboardResponse> leaderboard =
                 new ArrayList<>();
 
+        Map<Long,String> names = new HashMap<>();
+        for (Object row : entityManager.createNativeQuery("SELECT id, username FROM users").getResultList()) {
+            Object[] columns = (Object[]) row;
+            names.put(((Number) columns[0]).longValue(), (String) columns[1]);
+        }
         int rank = 1;
 
         for (UserStats stats : sortedStats) {
@@ -87,6 +95,7 @@ public class LeaderboardService {
                     new LeaderboardResponse(
                             rank++,
                             stats.userId,
+                            names.getOrDefault(stats.userId, "Compte supprimé"),
                             stats.totalPoints,
                             stats.exactScores,
                             stats.correctResults,

@@ -244,3 +244,15 @@ export async function updateMatchResult(
     )
   }
 }
+
+export interface WeekInfo { gameweek: number; deadline: string; locked: boolean }
+export interface WeekCalendar { currentGameweek: number | null; weeks: WeekInfo[]; serverTime: string }
+export function getGameweeks(): Promise<WeekCalendar> { return apiGet('/api/matches/gameweeks') }
+export async function saveWeekScores(week: number, scores: CreatePredictionRequest[], admin: boolean): Promise<void> {
+  const endpoint = admin ? `/api/admin/matches/gameweek/${week}/results` : `/api/predictions/gameweek/${week}`
+  const response = await authenticatedFetch(endpoint, {method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({scores})})
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(typeof body?.error === 'string' ? body.error : `Enregistrement refusé (${response.status})`)
+  }
+}

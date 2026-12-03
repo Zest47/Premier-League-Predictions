@@ -1,4 +1,3 @@
-
 import { Medal, Target, Trophy, ChartNoAxesColumn } from 'lucide-react'
 import type { LeaderboardEntry, PredictionResult } from '../types/api'
 
@@ -13,7 +12,7 @@ export default function PlayerStats({ entry, results }: PlayerStatsProps) {
   )
 
   const successfulPredictions = finishedResults.filter(
-    (result) => result.points > 0
+    (result) => (result.points ?? 0) > 0
   ).length
 
   const successRate =

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { Trophy } from 'lucide-react'
 
@@ -29,10 +28,22 @@ export default function Leaderboard() {
         if (active) setLoading(false)
       })
 
-    return () => {
-      active = false
-    }
-  }, [])
+        return () => {
+        active = false
+      }
+    }, [])
+    const top20 = entries.slice(0, 20)
+
+    const mine = entries.find(
+      entry => entry.userId === user?.userId
+    )
+
+    const visible = [
+      ...top20,
+      ...(mine && !top20.some(
+        entry => entry.userId === mine.userId
+      ) ? [mine] : [])
+    ]
 
   return (
     <div className="space-y-6">
@@ -82,7 +93,7 @@ export default function Leaderboard() {
             </thead>
 
             <tbody>
-              {entries.map((entry) => {
+              {visible.map((entry) => {
                 const isCurrentUser = user?.userId === entry.userId
 
                 return (
@@ -116,9 +127,11 @@ export default function Leaderboard() {
                               : 'text-white'
                           }`}
                         >
-                          {isCurrentUser
-                            ? user.username
-                            : `Joueur #${entry.userId}`}
+                          {entry.username ?? (
+                            isCurrentUser && user
+                              ? user.username
+                              : `Joueur #${entry.userId}`
+                          )}
                         </span>
 
                         {isCurrentUser && (
