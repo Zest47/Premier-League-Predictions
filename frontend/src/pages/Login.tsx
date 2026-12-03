@@ -134,6 +134,15 @@ export default function Login() {
               className="w-full rounded-xl border border-white/10 bg-[#121a24] px-4 py-3 text-white outline-none focus:border-lime-400"
               placeholder="Votre mot de passe"
             />
+            <div className="flex justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-sm font-medium text-lime-400 hover:underline"
+              >
+                Mot de passe oublié ?
+              </Link>
+            </div>
+
           </div>
           <TurnstileWidget
             key={turnstileAttempt}

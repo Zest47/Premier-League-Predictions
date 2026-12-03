@@ -105,6 +105,26 @@ public class SecurityConfig {
                     "/api/users/change-password"
                 ).authenticated()
 
+                // Recuperation du mot de passe et verification publique
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/forgot-password",
+                    "/api/auth/reset-password",
+                    "/api/auth/verify-email"
+                ).permitAll()
+
+                // Demande de verification authentifiee
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/users/request-email-verification"
+                ).authenticated()
+
+                // Consultation de son propre statut email
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/users/me/email-status"
+                ).authenticated()
+
                 // Consultation réservée aux administrateurs
                 .requestMatchers(
                     HttpMethod.GET,

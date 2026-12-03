@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   ShieldCheck,
+  Settings,
 } from 'lucide-react'
 
 import { useAuth } from '../context/useAuth'
@@ -95,6 +96,19 @@ export default function Layout() {
                   </p>
                 </div>
               </div>
+              <NavLink
+                to="/account"
+                className={({ isActive }) =>
+                  `flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
+                    isActive
+                      ? 'bg-lime-400 font-semibold text-black'
+                      : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                  }`
+                }
+              >
+                <Settings size={19} />
+                Mon compte
+              </NavLink>
               <button
                 type="button"
                 onClick={handleLogout}

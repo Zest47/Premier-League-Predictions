@@ -10,7 +10,7 @@ import type { UpdatePredictionRequest } from '../types/api'
 import type { UpdateMatchResultRequest } from '../types/api'
 
 
-async function authenticatedFetch(
+export async function authenticatedFetch(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<Response> {

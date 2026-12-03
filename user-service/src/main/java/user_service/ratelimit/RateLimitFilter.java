@@ -59,10 +59,31 @@ public class RateLimitFilter extends OncePerRequestFilter {
         boolean register = "/api/users".equals(path);
         boolean refresh = "/api/auth/refresh".equals(path);
         boolean logout = "/api/auth/logout".equals(path);
-        boolean changePassword = "/api/users/change-password".equals(path);
 
-        if (!login && !register && !refresh
-                && !logout && !changePassword) {
+        boolean changePassword =
+                "/api/users/change-password".equals(path);
+
+        boolean forgotPassword =
+                "/api/auth/forgot-password".equals(path);
+
+        boolean resetPassword =
+                "/api/auth/reset-password".equals(path);
+
+        boolean verifyEmail =
+                "/api/auth/verify-email".equals(path);
+
+        boolean requestEmailVerification =
+                "/api/users/request-email-verification".equals(path);
+
+        if (!login
+                && !register
+                && !refresh
+                && !logout
+                && !changePassword
+                && !forgotPassword
+                && !resetPassword
+                && !verifyEmail
+                && !requestEmailVerification) {
 
         filterChain.doFilter(request, response);
         return;
@@ -130,29 +151,49 @@ public class RateLimitFilter extends OncePerRequestFilter {
         Duration refillPeriod;
 
         if (login) {
-                action = "login";
-                capacity = 10;
-                refillPeriod = Duration.ofMinutes(1);
+        action = "login";
+        capacity = 10;
+        refillPeriod = Duration.ofMinutes(1);
 
-                } else if (register) {
-                action = "register";
-                capacity = 5;
-                refillPeriod = Duration.ofHours(1);
+        } else if (register) {
+        action = "register";
+        capacity = 5;
+        refillPeriod = Duration.ofHours(1);
 
-                } else if (refresh) {
-                action = "refresh";
-                capacity = 30;
-                refillPeriod = Duration.ofMinutes(1);
+        } else if (refresh) {
+        action = "refresh";
+        capacity = 30;
+        refillPeriod = Duration.ofMinutes(1);
 
-                } else if (changePassword) {
-                action = "change-password";
-                capacity = 5;
-                refillPeriod = Duration.ofHours(1);
+        } else if (changePassword) {
+        action = "change-password";
+        capacity = 5;
+        refillPeriod = Duration.ofHours(1);
 
-                } else {
-                action = "logout";
-                capacity = 30;
-                refillPeriod = Duration.ofMinutes(1);
+        } else if (forgotPassword) {
+        action = "forgot-password";
+        capacity = 5;
+        refillPeriod = Duration.ofHours(1);
+
+        } else if (resetPassword) {
+        action = "reset-password";
+        capacity = 10;
+        refillPeriod = Duration.ofMinutes(1);
+
+        } else if (verifyEmail) {
+        action = "verify-email";
+        capacity = 10;
+        refillPeriod = Duration.ofMinutes(1);
+
+        } else if (requestEmailVerification) {
+        action = "request-email-verification";
+        capacity = 5;
+        refillPeriod = Duration.ofHours(1);
+
+        } else {
+        action = "logout";
+        capacity = 30;
+        refillPeriod = Duration.ofMinutes(1);
         }
 
         String key = action + ":" + clientIp;

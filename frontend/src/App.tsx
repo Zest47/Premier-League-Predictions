@@ -1,5 +1,10 @@
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Outlet,
+} from 'react-router-dom'
 
 import { AuthProvider } from './context/AuthContext'
 import Layout from './components/Layout'
@@ -12,11 +17,41 @@ import Login from './pages/Login'
 import AdminMatches from './pages/AdminMatches'
 import Register from './pages/Register'
 
-function App() {
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import VerifyEmail from './pages/VerifyEmail'
+import Account from './pages/Account'
+
+function AuthenticatedApplication() {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
+      <Outlet />
+    </AuthProvider>
+  )
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={<ResetPassword />}
+        />
+
+        <Route
+          path="/verify-email"
+          element={<VerifyEmail />}
+        />
+
+        <Route element={<AuthenticatedApplication />}>
+
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
@@ -26,10 +61,13 @@ function App() {
             <Route path="/predictions" element={<Predictions />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
             <Route path="/admin/matches" element={<AdminMatches />} />
+            <Route path="/account" element={<Account />} />
           </Route>
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+
+        </Route>
+
+      </Routes>
+    </BrowserRouter>
   )
 }
 

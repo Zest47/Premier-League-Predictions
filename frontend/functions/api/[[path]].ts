@@ -27,6 +27,10 @@ const CSRF_PROTECTED_PATHS = new Set([
   '/api/auth/refresh',
   '/api/auth/logout',
   '/api/users/change-password',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
+  '/api/auth/verify-email',
+  '/api/users/request-email-verification',
 ])
 
 function extractRefreshCookie(

@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 
+type TurnstileAction =
+  | 'login'
+  | 'register'
+  | 'forgot-password'
+  | 'verify-email'
+
+
 type TurnstileOptions = {
   sitekey: string
-  action: 'login' | 'register'
+  action: TurnstileAction
   theme: 'dark'
   size: 'flexible'
   callback: (token: string) => void
@@ -81,7 +88,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 type Props = {
-  action: 'login' | 'register'
+  action: TurnstileAction
   onToken: (token: string | null) => void
 }
 

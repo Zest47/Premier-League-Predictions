@@ -53,6 +53,15 @@ public interface RefreshTokenRepository
             @Param("revokedAt") OffsetDateTime revokedAt
     );
 
+    @Modifying
+    @Query("""
+        DELETE FROM RefreshToken t
+        WHERE t.expiresAt < :cutoff
+        """)
+        int deleteExpiredBefore(
+                @Param("cutoff") OffsetDateTime cutoff
+        );
+
     @Modifying(
             flushAutomatically = true,
             clearAutomatically = true

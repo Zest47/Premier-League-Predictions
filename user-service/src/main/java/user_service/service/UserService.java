@@ -8,6 +8,7 @@ import user_service.entity.User;
 import user_service.exception.InvalidCredentialsException;
 import user_service.repository.UserRepository;
 import user_service.validation.PasswordValidator;
+import user_service.repository.PasswordResetTokenRepository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -19,15 +20,18 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
+    private final PasswordResetTokenRepository passwordResetTokenRepository;
 
     public UserService(
-            UserRepository userRepository,
-            PasswordEncoder passwordEncoder,
-            RefreshTokenService refreshTokenService
+        UserRepository userRepository,
+        PasswordEncoder passwordEncoder,
+        RefreshTokenService refreshTokenService,
+        PasswordResetTokenRepository passwordResetTokenRepository
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
     }
 
     /**
@@ -39,20 +43,23 @@ public class UserService {
             String password
     ) {
 
+        String normalizedEmail = email.trim()
+        .toLowerCase(java.util.Locale.ROOT);
+
         PasswordValidator.validate(password);
 
         if (userRepository.existsByUsernameIgnoreCase(username)) {
             throw new IllegalArgumentException("Username already exists");
         }
 
-        if (userRepository.existsByEmail(email)) {
+        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new IllegalArgumentException("Email already exists");
         }
 
         User user = new User();
 
         user.setUsername(username);
-        user.setEmail(email);
+        user.setEmail(normalizedEmail);
 
         String passwordHash = passwordEncoder.encode(password);
         user.setPasswordHash(passwordHash);
@@ -111,6 +118,11 @@ public class UserService {
 
         userRepository.saveAndFlush(user);
 
+        passwordResetTokenRepository.revokeAllForUser(
+            user.getId(),
+            OffsetDateTime.now(java.time.ZoneOffset.UTC)
+    );
+
         refreshTokenService.revokeAllSessions(user.getId());
     }
 
@@ -132,7 +144,7 @@ public class UserService {
      * Recherche un utilisateur par son email.
      */
     public Optional<User> findByEmail(String email) {
-        return userRepository.findByEmail(email);
+        return userRepository.findByEmailIgnoreCase(email.trim());
     }
 
     /**

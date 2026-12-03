@@ -28,6 +28,9 @@ public class User {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    @Column(name = "email_verified_at")
+    private OffsetDateTime emailVerifiedAt;
+
     public enum Role {
         USER,
         ADMIN
@@ -78,5 +81,19 @@ public class User {
 
     public void setCreatedAt(OffsetDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public OffsetDateTime getEmailVerifiedAt() {
+    return emailVerifiedAt;
+    }
+
+    public void setEmailVerifiedAt(
+            OffsetDateTime emailVerifiedAt
+    ) {
+        this.emailVerifiedAt = emailVerifiedAt;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
     }
 }

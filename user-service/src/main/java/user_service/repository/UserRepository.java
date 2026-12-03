@@ -17,6 +17,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    boolean existsByEmailIgnoreCase(String email);
+
     boolean existsByUsernameIgnoreCase(String username);
 
     boolean existsByEmail(String email);
@@ -37,5 +41,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
             """)
     Optional<User> findByUsernameIgnoreCaseForUpdate(
             @Param("username") String username
+    );
+    @Query("""
+        SELECT u.id FROM User u
+        WHERE LOWER(TRIM(u.email)) = LOWER(TRIM(:email))
+        """)
+    Optional<Long> findIdByEmailIgnoreCase(
+                @Param("email") String email
     );
 }
