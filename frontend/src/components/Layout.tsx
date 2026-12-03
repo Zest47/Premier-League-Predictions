@@ -1,4 +1,3 @@
-
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import {
@@ -6,6 +5,7 @@ import {
   CalendarDays,
   Target,
   Trophy,
+  ChartNoAxesCombined,
   CircleUserRound,
   LogIn,
   LogOut,
@@ -19,6 +19,7 @@ const navigation = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
   { name: 'Matchs', path: '/matches', icon: CalendarDays },
   { name: 'Mes pronostics', path: '/predictions', icon: Target },
+  { name: 'Statistiques', path: '/statistics', icon: ChartNoAxesCombined },
   { name: 'Classement', path: '/leaderboard', icon: Trophy },
 ]
 
