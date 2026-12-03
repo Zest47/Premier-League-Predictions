@@ -20,6 +20,7 @@ const SET_COOKIE_PATHS = new Set([
   '/api/auth/refresh',
   '/api/auth/logout',
   '/api/users/change-password',
+  '/api/users/change-username',
 ])
 
 const CSRF_PROTECTED_PATHS = new Set([
@@ -31,6 +32,7 @@ const CSRF_PROTECTED_PATHS = new Set([
   '/api/auth/reset-password',
   '/api/auth/verify-email',
   '/api/users/request-email-verification',
+  '/api/users/change-username',
 ])
 
 function extractRefreshCookie(

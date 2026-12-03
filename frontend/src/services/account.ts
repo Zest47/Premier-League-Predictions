@@ -1,5 +1,6 @@
 
 import { authenticatedFetch } from './api'
+import { changeAccountCredentials } from './auth'
 
 import {
   ensureRateLimitAllowed,
@@ -110,4 +111,46 @@ export async function getEmailStatus(): Promise<EmailStatus> {
   )
 
   return parseResponse<EmailStatus>(response)
+}
+
+
+export interface UsernameStatus {
+  username: string
+  canChange: boolean
+  lastChangedAt: string | null
+  nextChangeAt: string | null
+}
+
+export async function getUsernameStatus(): Promise<UsernameStatus> {
+  const response = await authenticatedFetch(
+    '/api/users/me/username-status'
+  )
+
+  return parseResponse<UsernameStatus>(response)
+}
+
+export function changeUsername(
+  newUsername: string,
+  currentPassword: string
+): Promise<void> {
+  return changeAccountCredentials(
+    'change-username',
+    {
+      newUsername,
+      currentPassword,
+    }
+  )
+}
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<void> {
+  return changeAccountCredentials(
+    'change-password',
+    {
+      currentPassword,
+      newPassword,
+    }
+  )
 }

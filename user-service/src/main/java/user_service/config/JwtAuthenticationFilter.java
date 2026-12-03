@@ -1,3 +1,4 @@
+
 package user_service.config;
 
 import jakarta.servlet.FilterChain;
@@ -39,10 +40,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
-        String authHeader = request.getHeader("Authorization");
+        String authHeader =
+                request.getHeader("Authorization");
 
-        // Pas de token
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+        if (authHeader == null
+                || !authHeader.startsWith("Bearer ")) {
+
             filterChain.doFilter(request, response);
             return;
         }
@@ -50,34 +53,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = authHeader.substring(7);
 
         try {
-            String username = jwtService.extractUsername(token);
+            if (SecurityContextHolder.getContext()
+                    .getAuthentication() == null) {
 
-            // Évite de réauthentifier une requête déjà authentifiée
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                Long userId = jwtService.extractUserId(token);
 
-                User user = userRepository.findByUsernameIgnoreCase(username)
+                User user = userRepository
+                        .findById(userId)
                         .orElse(null);
 
-                if (user != null && jwtService.isTokenValid(token, username)) {
+                if (user != null) {
 
-                    String role = "ROLE_" + user.getRole().name();
+                    String role =
+                            "ROLE_" + user.getRole().name();
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
-                                    user.getUsername(),
+                                    user.getId(),
                                     null,
-                                    List.of(new SimpleGrantedAuthority(role))
+                                    List.of(
+                                        new SimpleGrantedAuthority(role)
+                                    )
                             );
 
-                    SecurityContextHolder
-                            .getContext()
+                    SecurityContextHolder.getContext()
                             .setAuthentication(authentication);
                 }
             }
 
-        } catch (Exception e) {
-            // Token invalide ou expiré :
-            // on laisse Spring Security refuser l'accès
+        } catch (RuntimeException exception) {
+            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);

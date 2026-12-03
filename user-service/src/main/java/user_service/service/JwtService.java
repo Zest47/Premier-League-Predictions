@@ -48,6 +48,27 @@ public class JwtService {
                 && claims.getExpiration().after(new Date());
     }
 
+    public Long extractUserId(String token) {
+        Claims claims = getClaims(token);
+
+        Number userId = claims.get("userId", Number.class);
+
+        if (userId == null || userId.longValue() <= 0) {
+            throw new IllegalArgumentException(
+                    "Invalid token userId"
+            );
+        }
+
+        if (claims.getExpiration() == null
+                || !claims.getExpiration().after(new Date())) {
+            throw new IllegalArgumentException(
+                    "Invalid token expiration"
+            );
+        }
+
+        return userId.longValue();
+    }
+
     private Claims getClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSigningKey())

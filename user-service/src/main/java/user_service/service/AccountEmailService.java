@@ -144,7 +144,7 @@ public class AccountEmailService {
     }
 
     public void requestEmailVerification(
-            String username,
+            Long userId,
             String currentPassword
     ) {
         if (!emailVerificationEnabled) {
@@ -153,7 +153,7 @@ public class AccountEmailService {
 
         accountTokenService
                 .createEmailVerification(
-                        username,
+                        userId,
                         currentPassword
                 )
                 .ifPresent(data -> submit(() -> {

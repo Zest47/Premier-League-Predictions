@@ -68,6 +68,37 @@ public class GlobalExceptionHandler {
         ) {
         String code = exception.getReason();
 
+        if (code != null) {
+
+        String message = switch (code) {
+                case "USERNAME_INVALID" ->
+                        "Le pseudo doit contenir entre 3 et 30 caractères autorisés.";
+
+                case "USERNAME_TAKEN" ->
+                        "Ce pseudo est déjà utilisé.";
+
+                case "USERNAME_UNCHANGED" ->
+                        "Veuillez choisir un nouveau pseudo.";
+
+                case "USERNAME_COOLDOWN" ->
+                        "Vous ne pouvez modifier votre pseudo qu'une fois tous les 30 jours.";
+
+                case "CURRENT_PASSWORD_INVALID" ->
+                        "Le mot de passe actuel est incorrect.";
+
+                default -> null;
+        };
+
+        if (message != null) {
+                return ResponseEntity
+                        .status(exception.getStatusCode())
+                        .body(Map.of(
+                                "code", code,
+                                "error", message
+                        ));
+        }
+        }
+
         if ("TURNSTILE_INVALID".equals(code)) {
                 return ResponseEntity.badRequest()
                         .body(Map.of(

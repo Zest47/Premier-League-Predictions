@@ -314,3 +314,64 @@ export async function register(
     )
   }
 }
+
+
+export function changeAccountCredentials(
+  action: 'change-username' | 'change-password',
+  body: object
+): Promise<void> {
+  const initialUser = getCurrentUser()
+
+  return serializeAuth(async () => {
+    if (
+      !initialUser ||
+      getCurrentUser() !== initialUser ||
+      !accessToken
+    ) {
+      throw new Error(
+        'Votre session a changé. Veuillez vous reconnecter.'
+      )
+    }
+
+    ensureRateLimitAllowed(action)
+
+    const response = await fetch(`/api/users/${action}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${accessToken}`,
+        'X-PLP-CSRF': '1',
+      },
+      body: JSON.stringify(body),
+    })
+
+    handleRateLimitResponse(response, action)
+
+    if (response.status === 401) {
+      throw new Error(
+        'Votre session a expiré. Actualisez la page puis réessayez.'
+      )
+    }
+
+    if (!response.ok) {
+      const data = await response.json().catch(() => null)
+
+      throw new Error(
+        data?.error ??
+        `Impossible de modifier votre compte (${response.status}).`
+      )
+    }
+
+    if (response.status !== 204) {
+      throw new Error('Réponse inattendue du serveur.')
+    }
+
+    clearSession()
+
+    authChannel?.postMessage({
+      type: 'logout',
+    })
+  })
+}

@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent } from 'react'
-import { useNavigate, Link, Navigate } from 'react-router-dom'
+import { useNavigate, Link, Navigate, useLocation } from 'react-router-dom'
 import { LockKeyhole, LogIn } from 'lucide-react'
 import { useRateLimit } from '../hooks/useRateLimit'
 import { RateLimitError } from '../services/rateLimit'
@@ -23,6 +23,13 @@ export default function Login() {
   isBlocked,
   formattedTime,
   } = useRateLimit('login')
+
+  const location = useLocation()
+
+  const accountSuccess =
+    typeof location.state?.accountSuccess === 'string'
+      ? location.state.accountSuccess
+      : null
 
   const [turnstileToken, setTurnstileToken] =
     useState<string | null>(null)
@@ -94,6 +101,15 @@ export default function Login() {
             Connectez-vous à Premier League Predictions.
           </p>
         </div>
+
+        {accountSuccess && (
+          <div
+            role="status"
+            className="mb-4 rounded-lg border border-green-400/30 bg-green-400/10 p-3 text-sm text-green-300"
+          >
+            {accountSuccess}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>

@@ -73,10 +73,6 @@ class AccountTokenServiceTest {
                 "test@example.invalid"
         )).thenReturn(Optional.of(1L));
 
-        when(users.findByUsernameIgnoreCaseForUpdate(
-                "RecoveryTest"
-        )).thenReturn(Optional.of(user));
-
         rawToken = tokens.generate();
         hash = tokens.hash(rawToken);
     }
@@ -145,22 +141,22 @@ class AccountTokenServiceTest {
     }
 
     @Test
-    void wrongPasswordCannotRequestVerification() {
+        void wrongPasswordCannotRequestVerification() {
         when(user.isEmailVerified()).thenReturn(false);
 
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.createEmailVerification(
-                        "RecoveryTest",
+                        1L,
                         "wrong-password"
                 )
         );
 
         verify(verifications, never()).save(any());
-    }
+        }
 
     @Test
-    void correctPasswordCanRequestVerification() {
+        void correctPasswordCanRequestVerification() {
         when(user.isEmailVerified()).thenReturn(false);
 
         when(encoder.matches(
@@ -169,7 +165,7 @@ class AccountTokenServiceTest {
 
         assertTrue(
                 service.createEmailVerification(
-                        "RecoveryTest",
+                        1L,
                         "correct-password"
                 ).isPresent()
         );
@@ -177,26 +173,26 @@ class AccountTokenServiceTest {
         verify(verifications).save(
                 any(EmailVerificationToken.class)
         );
-    }
+        }
 
     @Test
-    void verifiedAccountDoesNotRequestVerification() {
+        void verifiedAccountDoesNotRequestVerification() {
         when(encoder.matches(
                 "correct-password", "old-hash"
         )).thenReturn(true);
 
         assertTrue(
                 service.createEmailVerification(
-                        "RecoveryTest",
+                        1L,
                         "correct-password"
                 ).isEmpty()
         );
 
         verify(verifications, never()).save(any());
-    }
+        }
 
     @Test
-    void fourthVerificationRequestIsRejected() {
+        void fourthVerificationRequestIsRejected() {
         when(user.isEmailVerified()).thenReturn(false);
 
         when(encoder.matches(
@@ -209,13 +205,13 @@ class AccountTokenServiceTest {
 
         assertTrue(
                 service.createEmailVerification(
-                        "RecoveryTest",
+                        1L,
                         "correct-password"
                 ).isEmpty()
         );
 
         verify(verifications, never()).save(any());
-    }
+        }
 
     @Test
     void expiredResetTokenCannotChangePassword() {

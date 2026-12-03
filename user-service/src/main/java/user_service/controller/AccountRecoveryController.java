@@ -177,7 +177,7 @@ public class AccountRecoveryController {
 
         try {
             accountEmailService.requestEmailVerification(
-                    authentication.getName(),
+                    (Long) authentication.getPrincipal(),
                     request.currentPassword()
             );
         } catch (IllegalArgumentException exception) {
@@ -203,7 +203,7 @@ public class AccountRecoveryController {
             Authentication authentication
     ) {
         return userRepository
-                .findByUsernameIgnoreCase(authentication.getName())
+                .findById((Long) authentication.getPrincipal())
                 .<ResponseEntity<?>>map(user ->
                     ResponseEntity.ok()
                         .cacheControl(CacheControl.noStore())

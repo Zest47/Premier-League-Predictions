@@ -16,7 +16,12 @@ import user_service.dto.UserResponse;
 import user_service.entity.User;
 import user_service.service.UserService;
 import user_service.service.TurnstileService;
+import user_service.dto.ChangeUsernameRequest;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.List;
 
 @RestController
@@ -67,7 +72,7 @@ public class UserController {
     ) {
 
         userService.changePassword(
-                authentication.getName(),
+                (Long) authentication.getPrincipal(),
                 request.getCurrentPassword(),
                 request.getNewPassword()
         );
@@ -128,4 +133,98 @@ public class UserController {
 
         return ResponseEntity.ok(users);
     }
+
+
+        @GetMapping("/me/username-status")
+        public ResponseEntity<?> getUsernameStatus(
+                Authentication authentication
+        ) {
+
+        Long userId =
+                (Long) authentication.getPrincipal();
+
+        return userService.findById(userId)
+                .<ResponseEntity<?>>map(user -> {
+
+                        OffsetDateTime lastChange =
+                                user.getUsernameChangedAt();
+
+                        OffsetDateTime nextChange =
+                                lastChange == null
+                                        ? null
+                                        : lastChange.plusDays(30);
+
+                        boolean canChange =
+                                nextChange == null
+                                || !OffsetDateTime.now(ZoneOffset.UTC)
+                                        .isBefore(nextChange);
+
+                        Map<String, Object> response =
+                                new HashMap<>();
+
+                        response.put(
+                                "username",
+                                user.getUsername()
+                        );
+
+                        response.put(
+                                "canChange",
+                                canChange
+                        );
+
+                        response.put(
+                                "lastChangedAt",
+                                lastChange
+                        );
+
+                        response.put(
+                                "nextChangeAt",
+                                nextChange
+                        );
+
+                        return ResponseEntity.ok()
+                                .header(
+                                HttpHeaders.CACHE_CONTROL,
+                                "no-store"
+                                )
+                                .body(response);
+
+                })
+                .orElseGet(() ->
+                        ResponseEntity.status(401).build()
+                );
+        }
+
+        @PostMapping("/change-username")
+        public ResponseEntity<Void> changeUsername(
+                @Valid @RequestBody ChangeUsernameRequest request,
+                Authentication authentication
+        ) {
+
+        userService.changeUsername(
+                (Long) authentication.getPrincipal(),
+                request.newUsername(),
+                request.currentPassword()
+        );
+
+        ResponseCookie clearCookie = ResponseCookie
+                .from(REFRESH_COOKIE_NAME, "")
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
+                .path("/api/auth")
+                .maxAge(0)
+                .build();
+
+        return ResponseEntity.noContent()
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        clearCookie.toString()
+                )
+                .header(
+                        HttpHeaders.CACHE_CONTROL,
+                        "no-store"
+                )
+                .build();
+        }
 }

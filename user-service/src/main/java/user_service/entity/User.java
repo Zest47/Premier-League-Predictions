@@ -93,7 +93,20 @@ public class User {
         this.emailVerifiedAt = emailVerifiedAt;
     }
 
+    @Column(name = "username_changed_at")
+    private OffsetDateTime usernameChangedAt;
+
     public boolean isEmailVerified() {
         return emailVerifiedAt != null;
+    }
+
+    public OffsetDateTime getUsernameChangedAt() {
+        return usernameChangedAt;
+    }
+
+    public void setUsernameChangedAt(
+            OffsetDateTime usernameChangedAt
+    ) {
+        this.usernameChangedAt = usernameChangedAt;
     }
 }

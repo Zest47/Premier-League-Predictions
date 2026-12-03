@@ -125,6 +125,16 @@ public class SecurityConfig {
                     "/api/users/me/email-status"
                 ).authenticated()
 
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/users/me/username-status"
+                ).authenticated()
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/users/change-username"
+                ).authenticated()
+
                 // Consultation réservée aux administrateurs
                 .requestMatchers(
                     HttpMethod.GET,

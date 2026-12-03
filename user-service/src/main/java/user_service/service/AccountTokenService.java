@@ -117,11 +117,11 @@ public class AccountTokenService {
 
     @Transactional
     public Optional<EmailToken> createEmailVerification(
-            String username,
+            Long userId,
             String currentPassword
     ) {
         User user = userRepository
-                .findByUsernameIgnoreCaseForUpdate(username)
+                .findByIdForUpdate(userId)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
                                 "Invalid credentials"

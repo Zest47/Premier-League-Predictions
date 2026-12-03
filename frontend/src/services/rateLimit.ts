@@ -9,6 +9,7 @@ export type RateLimitAction =
   | 'reset-password'
   | 'verify-email'
   | 'request-email-verification'
+  | 'change-username'
 
 const STORAGE_PREFIX = 'plp-rate-limit:'
 
@@ -22,6 +23,7 @@ const FALLBACK_SECONDS: Record<RateLimitAction, number> = {
   'reset-password': 6,
   'verify-email': 6,
   'request-email-verification': 720,
+  'change-username': 720,
 }
 
 const deadlines = new Map<RateLimitAction, number>()

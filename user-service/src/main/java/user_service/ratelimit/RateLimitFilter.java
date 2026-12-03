@@ -63,6 +63,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         boolean changePassword =
                 "/api/users/change-password".equals(path);
 
+        boolean changeUsername =
+                "/api/users/change-username".equals(path);
+
         boolean forgotPassword =
                 "/api/auth/forgot-password".equals(path);
 
@@ -83,7 +86,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 && !forgotPassword
                 && !resetPassword
                 && !verifyEmail
-                && !requestEmailVerification) {
+                && !requestEmailVerification
+                && !changeUsername) {
 
         filterChain.doFilter(request, response);
         return;
@@ -170,6 +174,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         capacity = 5;
         refillPeriod = Duration.ofHours(1);
 
+        } else if (changeUsername) {
+        action = "change-username";
+        capacity = 5;
+        refillPeriod = Duration.ofHours(1); 
         } else if (forgotPassword) {
         action = "forgot-password";
         capacity = 5;

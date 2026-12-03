@@ -2,10 +2,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 
+import UsernameSettings from '../components/UsernameSettings'
+import PasswordSettings from '../components/PasswordSettings'
+import PasswordInput from '../components/PasswordInput'
+
 import {
   CircleUserRound,
   Mail,
-  ShieldCheck,
 } from 'lucide-react'
 
 import { useAuth } from '../context/useAuth'
@@ -153,7 +156,7 @@ export default function Account() {
         </div>
       </header>
 
-      <section className="space-y-4 rounded-2xl border border-white/10 bg-[#19232e] p-6">
+      <section className="space-y-4 rounded-xl border border-white/10 bg-[#19232e] p-4 sm:p-5">
 
         <h2 className="text-lg font-bold">
           Informations personnelles
@@ -176,7 +179,12 @@ export default function Account() {
 
       </section>
 
-      <section className="space-y-5 rounded-2xl border border-white/10 bg-[#19232e] p-6">
+      <UsernameSettings
+          key={user.userId}
+          username={user.username}
+        />
+
+      <section className="space-y-5 rounded-xl border border-white/10 bg-[#19232e] p-4 sm:p-5">
 
         <div className="flex items-center gap-3">
           <Mail size={22} className="text-lime-400" />
@@ -236,12 +244,12 @@ export default function Account() {
                   className="space-y-4"
                 >
                   <div>
-                    <label
-                      htmlFor="current-password"
-                      className="mb-2 block text-sm text-gray-300"
-                    >
-                      Mot de passe actuel
-                    </label>
+                    <PasswordInput
+                      label="Mot de passe actuel"
+                      value={password}
+                      onChange={setPassword}
+                      disabled={loading}
+                    />
 
                     <input
                       id="current-password"
@@ -315,22 +323,7 @@ export default function Account() {
 
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-white/10 bg-[#19232e] p-6">
-
-        <div className="flex items-center gap-3">
-          <ShieldCheck size={22} className="text-lime-400" />
-
-          <h2 className="text-lg font-bold">
-            Sécurité du compte
-          </h2>
-        </div>
-
-        <p className="text-sm text-gray-400">
-          La vérification email protège la récupération
-          de votre compte.
-        </p>
-
-      </section>
+      <PasswordSettings key={user.userId} />
 
     </div>
   )

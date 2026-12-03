@@ -22,7 +22,8 @@ public class AuthCsrfFilter extends OncePerRequestFilter {
         "/api/auth/forgot-password",
         "/api/auth/reset-password",
         "/api/auth/verify-email",
-        "/api/users/request-email-verification"
+        "/api/users/request-email-verification",
+        "/api/users/change-username"
     );
 
     @Override
