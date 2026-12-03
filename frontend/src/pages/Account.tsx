@@ -250,17 +250,6 @@ export default function Account() {
                       onChange={setPassword}
                       disabled={loading}
                     />
-
-                    <input
-                      id="current-password"
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      maxLength={72}
-                      value={password}
-                      onChange={event => setPassword(event.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#121a24] px-4 py-3 outline-none focus:border-lime-400"
-                    />
                   </div>
 
                   {turnstileEnabled && (
